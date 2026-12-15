@@ -99,8 +99,9 @@ final class MirrorClient
 		}
 
 		$data['status'] = 'live';
-		if (isset($http_response_header)) {
-			$data['headers'] = implode("\n", $http_response_header);
+		$__respHeaders = function_exists('http_get_last_response_headers') ? http_get_last_response_headers() : null;
+		if ($__respHeaders !== null) {
+			$data['headers'] = implode("\n", $__respHeaders);
 		}
 
 		$decoded = @gzdecode($result);

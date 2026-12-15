@@ -1226,7 +1226,7 @@ public function compileImportTag(string $tagCommand,array $parseVar): string
 		switch($parseVar['type']){
 			case 'css':
 				return '<link rel="stylesheet" type="text/css" href="'. $basepath . $file .'.css" />';
-			case 'js';
+			case 'js':
 				return '<script type="text/javascript" src="'. $basepath . $file .'.js"></script>';
 			default :
 				$other = '';

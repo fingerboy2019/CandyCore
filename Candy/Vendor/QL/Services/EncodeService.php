@@ -24,7 +24,7 @@ class EncodeService
      * @param string|null $inputEncoding 输入编码，默认为自动检测
      * @return QueryList
      */
-    public static function convert(QueryList $ql,string $outputEncoding,string $inputEncoding = null)
+    public static function convert(QueryList $ql,string $outputEncoding,?string $inputEncoding = null)
     {
         $html = $ql->getHtml();
         $inputEncoding || $inputEncoding = self::detect($html);

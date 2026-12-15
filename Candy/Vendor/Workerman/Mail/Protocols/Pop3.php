@@ -37,7 +37,7 @@ class Pop3
      * @param mixed $data 数据
      * @return string 编码后的数据
      */
-    public static function encode($data, TcpConnection $connection = null)
+    public static function encode($data, ?TcpConnection $connection = null)
     {
         return (string)$data;
     }
@@ -49,7 +49,7 @@ class Pop3
      * @param string $data 数据
      * @return mixed 解码后的数据
      */
-    public static function decode($data, TcpConnection $connection = null)
+    public static function decode($data, ?TcpConnection $connection = null)
     {
         return trim($data, "\r\n");
     }

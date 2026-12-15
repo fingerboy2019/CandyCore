@@ -170,7 +170,7 @@ class Query
      * @param \Closure|null $callback 回调函数，用于处理爬取结果
      * @return QueryList
      */
-    public function query(\Closure $callback = null)
+    public function query(?\Closure $callback = null)
     {
         $this->data = $this->getList();
         $this->data = $this->handleData($this->data, $callback);
