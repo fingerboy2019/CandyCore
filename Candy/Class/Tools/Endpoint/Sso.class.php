@@ -6,7 +6,7 @@
  *   - 访问必须带端点令牌（Guard::token），防匿名爆破；
  *   - 每次认证请求提交 app_id（GET/POST；字母数字下划线连字符，1-32 位），
  *     服务用 app_id + union_id 派生该应用的 open_id；
- *     Admin 项目 id 硬化兜底：Admin 可不传 app_id，缺省按 admin 处理；显式传了就必须合法；
+ *     Admin 项目 id 硬化兜底：Admin 可不传 app_id，缺省按 candy_auth_admin 处理；显式传了就必须合法；
  *   - 业务由项目实现的全局钩子函数承担：
  *       function ssoService(string $action, array $input): array|string
  *     放在 Source/Func/sso.func.php（boot 自动加载），或任何已加载的全局函数文件；
@@ -39,7 +39,7 @@ class Sso
     private const ACTIONS = ['login', 'verify', 'logout', 'me'];
 
     /** 默认应用标识（Admin 项目 id 硬化兜底：不传 app_id 时按它处理） */
-    private const DEFAULT_APP_ID = 'admin';
+    private const DEFAULT_APP_ID = 'candy_auth_admin';
 
     /**
      * 入口
@@ -56,7 +56,7 @@ class Sso
             return self::json(['code' => 400, 'message' => '未知的 do 参数，可用：' . implode('|', self::ACTIONS)]);
         }
 
-        // app_id：Admin 项目 id 硬化兜底（不传按 admin）；显式传了就必须合法
+        // app_id：Admin 项目 id 硬化兜底（不传按 candy_auth_admin）；显式传了就必须合法
         $appId = strtolower(trim((string) ($_GET['app_id'] ?? $_POST['app_id'] ?? '')));
         if ($appId === '') {
             $appId = self::DEFAULT_APP_ID;

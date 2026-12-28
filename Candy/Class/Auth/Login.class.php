@@ -32,7 +32,7 @@ final class Login
     public const OPEN_ID_PREFIX = 'o';
 
     /** 默认应用标识（Admin 项目 id 硬化兜底：不传 app 时按它派生） */
-    public const DEFAULT_APP = 'admin';
+    public const DEFAULT_APP = 'candy_auth_admin';
 
     /** 单请求缓存：app => array|null */
     private static array $users = [];
