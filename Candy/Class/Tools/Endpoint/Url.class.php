@@ -30,7 +30,7 @@ defined('CANDY') OR die('You Are A Bad Guy. o_O???');
 class Url
 {
     /** 需要令牌的端点（目前只有计划任务管理，它能触发任务执行） */
-    public const AUTH_TOKEN_REQUIRED = ['sys/crontab', 'sys/service', 'sys/push', 'sys/config', 'sys/ip'];
+    public const AUTH_TOKEN_REQUIRED = ['sys/crontab', 'sys/service', 'sys/push', 'sys/config', 'sys/ip', 'sys/sso'];
 
     /** @deprecated 保留兼容：除 AUTH_TOKEN_REQUIRED 外一律免令牌 */
     public const AUTH_PUBLIC = ['sys/version', 'sys/url', 'sys/health', 'sys/ping'];   // 其余 sys/* 默认公开，需令牌的写进 AUTH_TOKEN_REQUIRED

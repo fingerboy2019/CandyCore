@@ -50,6 +50,7 @@ class Registry
         'sys/ping'    => [Ping::class, 'check'],
         'sys/crontab' => [Crontab::class, 'handle'],
         'sys/auth'    => [Auth::class, 'handle'],
+        'sys/sso'     => [Sso::class, 'handle'],
         'sys/service' => [Service::class, 'handle'],
         'sys/init'    => [Init::class, 'handle'],
         'sys/debug'   => [Debug::class, 'handle'],

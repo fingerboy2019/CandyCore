@@ -1,0 +1,128 @@
+<?php
+/***
+ * 框架内置端点：统一账号服务入口（/sys/sso）
+ *
+ * 定位：只做「入口 + 令牌鉴权 + 钩子分发」，**不含任何登录实现**。
+ *   - 访问必须带端点令牌（Guard::token），防匿名爆破；
+ *   - 业务由项目实现的全局钩子函数承担：
+ *       function ssoService(string $action, array $input): array|string
+ *     放在 Source/Func/sso.func.php（boot 自动加载），或任何已加载的全局函数文件；
+ *   - 钩子返回数组 → 框架输出 JSON；返回字符串 → 原样输出；
+ *   - 项目未实现钩子 → 返回 404 JSON（降级提示，不报 500）。
+ *
+ * 动作（?do=）：
+ *   login  —— 统一账号登录
+ *   verify —— 校验凭据/ticket
+ *   logout —— 注销
+ *   me     —— 当前登录态（可选，随钩子实现）
+ *
+ * 约束：路径必须两段（sys/sso）；已列入 Url::AUTH_TOKEN_REQUIRED。
+ *
+ * $Author: 刘森 (fingerboy@qq.com) $
+ * $Date: 2026-12-28 15:40:00 $
+ *
+ * @package Candy\Extend\Tools\Endpoint
+ */
+namespace Candy\Extend\Tools\Endpoint;
+
+defined('CANDY') OR die('You Are A Bad Guy. o_O???');
+
+class Sso
+{
+    /** 默认动作 */
+    private const DEFAULT_ACTION = 'login';
+
+    /** 允许的动作白名单 */
+    private const ACTIONS = ['login', 'verify', 'logout', 'me'];
+
+    /**
+     * 入口
+     *
+     * @return string JSON，或钩子原样返回的字符串（HTML 等）
+     */
+    public static function handle(): string
+    {
+        // 统一账号服务必须带令牌：没令牌连钩子都不进，防匿名爆破
+        Guard::token('sys/sso');
+
+        $action = strtolower(trim((string) ($_GET['do'] ?? self::DEFAULT_ACTION)));
+        if (!in_array($action, self::ACTIONS, true)) {
+            return self::json(['code' => 400, 'message' => '未知的 do 参数，可用：' . implode('|', self::ACTIONS)]);
+        }
+
+        $hook = self::hook();
+        if ($hook === null) {
+            return self::json([
+                'code'    => 404,
+                'message' => 'SSO 服务未实现：项目需实现全局函数 ssoService(string $action, array $input)（建议放 Source/Func/sso.func.php）',
+            ]);
+        }
+
+        try {
+            $result = $hook($action, self::input());
+        } catch (\Throwable $e) {
+            return self::json(['code' => 500, 'message' => 'SSO 钩子异常：' . $e->getMessage()]);
+        }
+
+        if (is_array($result)) {
+            return self::json($result);
+        }
+        return is_string($result) ? $result : '';
+    }
+
+    /**
+     * 取钩子函数
+     *
+     * 优先全局函数 ssoService；未定义时兜底加载 Source/Func/sso.func.php 一次。
+     *
+     * @return callable|null
+     */
+    private static function hook(): ?callable
+    {
+        if (function_exists('ssoService')) {
+            return 'ssoService';
+        }
+        $source = function_exists('C') ? (string) C('SOURCEPATH') : '';
+        if ($source === '') {
+            return null;
+        }
+        $file = rtrim($source, '/\\') . '/Func/sso.func.php';
+        if (is_file($file)) {
+            require_once $file;
+            if (function_exists('ssoService')) {
+                return 'ssoService';
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 组装输入
+     *
+     * @return array<string,mixed>
+     */
+    private static function input(): array
+    {
+        return [
+            'method' => strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')),
+            'get'    => $_GET,
+            'post'   => $_POST,
+            'ip'     => (string) ($_SERVER['REMOTE_ADDR'] ?? ''),
+            'ua'     => (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+        ];
+    }
+
+    /**
+     * 输出 JSON 字符串
+     *
+     * @param array<string,mixed> $data 数据
+     * @return string
+     */
+    private static function json(array $data): string
+    {
+        if (function_exists('headers')) {
+            headers('Content-Type: application/json; charset=utf-8');
+        }
+        return (string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+}
