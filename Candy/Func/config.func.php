@@ -804,6 +804,7 @@ function readIncUseOpcache(): bool
  * @param bool $update 是否合并更新（true）或完全替换（false），默认为true
  * @return bool 配置更新成功返回true，失败返回false
  */
+#[\NoDiscard]
 function editInc(string $name = '',array $data = [],bool $update = true): bool
 {
 	if(empty($name) || !is_array($data)) return false;
@@ -1010,6 +1011,7 @@ function incFormNodes(array $base, array $over, array $eff, array $schema, strin
  * @param array<string, mixed> $input 扁平点路径 → 值；INC_FORM_INHERIT 表示跟随默认
  * @return array<string, mixed>
  */
+#[\NoDiscard]
 function saveInc(string $name, array $input): array
 {
     $name = trim($name);

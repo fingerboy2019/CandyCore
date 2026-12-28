@@ -1099,7 +1099,7 @@ final class Http {
      */
     private static function isHttpUrl(string $url): bool
     {
-        $parts = parse_url(trim($url));
+        $parts = urlParse(trim($url));
         if (!is_array($parts)) {
             return false;
         }

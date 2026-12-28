@@ -25,3 +25,42 @@ function U(...$params): string
 {
 	return N(\Candy\Core\Trait\Url\UrlGenerator::class)->build(...$params);
 }
+
+/**
+ * 解析 URL 组件（PHP 8.5+ 优先走标准 URI 扩展，低版本回退 parse_url）
+ *
+ * 返回结构与 parse_url() 一致（scheme/user/pass/host/port/path/query/fragment），
+ * 仅保留有值的键；解析失败返回空数组。
+ *
+ * @param string $url 待解析 URL
+ * @return array<string,int|string> URL 组件
+ */
+function urlParse(string $url): array
+{
+	if (class_exists('Uri\\Rfc3986\\Uri')) {
+		try {
+			$uri = new \Uri\Rfc3986\Uri($url);
+			$out = [];
+			$items = [
+				'scheme' => $uri->getScheme(),
+				'user' => $uri->getUsername(),
+				'pass' => $uri->getPassword(),
+				'host' => $uri->getHost(),
+				'port' => $uri->getPort(),
+				'path' => $uri->getPath(),
+				'query' => $uri->getQuery(),
+				'fragment' => $uri->getFragment(),
+			];
+			foreach ($items as $key => $val) {
+				if ($val !== null && $val !== '') {
+					$out[$key] = $val;
+				}
+			}
+			return $out;
+		} catch (\Throwable $e) {
+			// 非法 URI 退回 parse_url（保持旧行为，不抛）
+		}
+	}
+	$parts = @parse_url($url);
+	return is_array($parts) ? $parts : [];
+}

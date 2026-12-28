@@ -87,7 +87,7 @@ final class HttpCallback
         $response = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = curl_error($ch);
-        curl_close($ch);
+        // curl_close() 自 PHP 8.0 起无效果、8.5 起弃用，不再调用（句柄自动释放）
 
         // 真实耗时：以前只有 code 0/1，出问题时完全看不出「慢在哪」还是「根本连不上」
         $durationMs = round((microtime(true) - $t0) * 1000, 1);

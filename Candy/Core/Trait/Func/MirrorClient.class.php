@@ -48,7 +48,7 @@ final class MirrorClient
 			return $data;
 		}
 
-		$parts = parse_url($url);
+		$parts = urlParse($url);
 		$host = (string)($parts['host'] ?? '');
 
 		$mirbasepath = G('MirrPath') ?? C('RUNTIME') . 'MirrPath';
@@ -129,7 +129,7 @@ final class MirrorClient
 	 */
 	private function isPublicUrl(string $url): bool
 	{
-		$parts = parse_url(trim($url));
+		$parts = urlParse(trim($url));
 		if (!is_array($parts)) {
 			return false;
 		}

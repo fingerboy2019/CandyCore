@@ -176,7 +176,7 @@ final class WebSocket {
       */
      private function parseUri(string $wsUri): void
     {
-        $uriData = parse_url($wsUri);
+        $uriData = urlParse($wsUri);
         if (!$uriData) {
             Debug::showMessage('不正确的ws uri格式');
         }

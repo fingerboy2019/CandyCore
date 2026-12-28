@@ -52,6 +52,39 @@ trait HttpCurlOptions
 	}
 
 	/**
+	 * cURL 共享句柄（PHP 8.5+ 使用持久句柄，跨请求复用 DNS/连接）
+	 *
+	 * 低版本退回普通共享句柄（进程内静态复用，不跨请求）。
+	 *
+	 * @return mixed CurlShareHandle|resource|null
+	 */
+	private static function curlShareHandle()
+	{
+		static $share = false;
+		if ($share !== false) {
+			return $share;
+		}
+		$share = null;
+		if (!function_exists('curl_share_init')) {
+			return $share;
+		}
+		if (function_exists('curl_share_init_persistent')) {
+			$try = @curl_share_init_persistent([CURL_LOCK_DATA_DNS, CURL_LOCK_DATA_CONNECT]);
+			if ($try !== false && $try !== null) {
+				$share = $try;
+				return $share;
+			}
+		}
+		$try = @curl_share_init();
+		if ($try !== false && $try !== null) {
+			@curl_share_setopt($try, CURLSHOPT_SHARE, CURL_LOCK_DATA_DNS);
+			@curl_share_setopt($try, CURLSHOPT_SHARE, CURL_LOCK_DATA_CONNECT);
+			$share = $try;
+		}
+		return $share;
+	}
+
+	/**
 	 * 装配通用 CURL 选项（不含 URL、RETURNTRANSFER 流式分支）
 	 *
 	 * @param \CurlHandle|resource $ch curl 句柄
@@ -62,6 +95,11 @@ trait HttpCurlOptions
 	 */
 	private static function applyCurlOptions($ch, string $method, string $url, array $options): void
 	{
+		$share = self::curlShareHandle();
+		if ($share !== null) {
+			curl_setopt($ch, CURLOPT_SHARE, $share);
+		}
+
 		// 默认不跟随重定向，避免配置地址跳转到未校验的主机。
 		curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
 		curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);

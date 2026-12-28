@@ -219,6 +219,7 @@ function fileRead(string $filename,bool $deal = false): string|false
  * - 写入完成后会设置文件权限为0755
  * - 内部使用@抑制可能产生的错误警告
  */
+#[\NoDiscard]
 function fileWrite(string $filename,string $contents): bool
 {
 	\Candy\Extend\Dir::create(dirname($filename));

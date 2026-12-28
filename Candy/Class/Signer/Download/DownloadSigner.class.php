@@ -67,7 +67,7 @@ final class DownloadSigner
 		$engine = EngineFactory::make($cred->signType);
 		$params['_sign'] = $engine->sign($canonical, $cred);
 
-		$parts = parse_url($url);
+		$parts = urlParse($url);
 		$base = self::buildBase($parts);
 		$query = [];
 		if (!empty($parts['query'])) {
