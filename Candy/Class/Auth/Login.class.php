@@ -31,6 +31,9 @@ final class Login
     /** open_id 公共头（仿微信 openid） */
     public const OPEN_ID_PREFIX = 'o';
 
+    /** 默认应用标识（Admin 项目 id 硬化兜底：不传 app 时按它派生） */
+    public const DEFAULT_APP = 'admin';
+
     /** 单请求缓存：app => array|null */
     private static array $users = [];
 
@@ -215,7 +218,7 @@ final class Login
     private static function appName(string $app): string
     {
         $app = strtolower((string) preg_replace('/[^A-Za-z0-9_]/', '', $app));
-        return $app === '' ? 'app' : $app;
+        return $app === '' ? self::DEFAULT_APP : $app;
     }
 
     /**
