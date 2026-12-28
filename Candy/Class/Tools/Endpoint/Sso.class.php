@@ -4,6 +4,8 @@
  *
  * 定位：只做「入口 + 令牌鉴权 + 钩子分发」，**不含任何登录实现**。
  *   - 访问必须带端点令牌（Guard::token），防匿名爆破；
+ *   - 每次认证请求必须提交 app_id（GET/POST；字母数字下划线连字符，1-32 位），
+ *     服务用 app_id + union_id 派生该应用的 open_id，缺失/非法直接 400；
  *   - 业务由项目实现的全局钩子函数承担：
  *       function ssoService(string $action, array $input): array|string
  *     放在 Source/Func/sso.func.php（boot 自动加载），或任何已加载的全局函数文件；
@@ -50,6 +52,15 @@ class Sso
             return self::json(['code' => 400, 'message' => '未知的 do 参数，可用：' . implode('|', self::ACTIONS)]);
         }
 
+        // 每次认证都必须提交 app_id：它是 open_id 派生的必需参数，也用于应用级校验
+        $appId = strtolower(trim((string) ($_GET['app_id'] ?? $_POST['app_id'] ?? '')));
+        if ($appId === '') {
+            return self::json(['code' => 400, 'message' => '缺少 app_id：统一账号服务要求每次认证都提交 app_id']);
+        }
+        if (preg_match('/^[a-z0-9][a-z0-9_-]{0,31}$/', $appId) !== 1) {
+            return self::json(['code' => 400, 'message' => 'app_id 格式不合法：只允许小写字母、数字、下划线、连字符，1-32 位']);
+        }
+
         $hook = self::hook();
         if ($hook === null) {
             return self::json([
@@ -59,7 +70,7 @@ class Sso
         }
 
         try {
-            $result = $hook($action, self::input());
+            $result = $hook($action, self::input($appId));
         } catch (\Throwable $e) {
             return self::json(['code' => 500, 'message' => 'SSO 钩子异常：' . $e->getMessage()]);
         }
@@ -97,13 +108,15 @@ class Sso
     }
 
     /**
-     * 组装输入
+     * 组装输入（app_id 必带）
      *
+     * @param string $appId 已校验的应用 id
      * @return array<string,mixed>
      */
-    private static function input(): array
+    private static function input(string $appId): array
     {
         return [
+            'app_id' => $appId,
             'method' => strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')),
             'get'    => $_GET,
             'post'   => $_POST,
