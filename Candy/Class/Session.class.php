@@ -152,6 +152,17 @@ final class Session {
 			 * @return int
 			 */
 			public function gc($maxlifetime): int { return Session::gc($maxlifetime) ? 1 : 0; }
+			/**
+			 * 生成会话 ID（PHP 8.6 起自定义 session handler 必须实现）
+			 * @return string
+			 */
+			public function create_sid(): string { return session_create_id(); }
+			/**
+			 * 校验会话 ID（PHP 8.6 起自定义 session handler 必须实现）
+			 * @param string $id 会话ID
+			 * @return bool
+			 */
+			public function validateId(string $id): bool { return Session::validateId($id); }
 		};
 
 		session_set_save_handler($handler);
@@ -226,6 +237,22 @@ final class Session {
 		}
 		
 		return (string)$out;
+	}
+
+	/**
+	 * 校验会话 ID 是否有效
+	 *
+	 * 供 PHP 会话的严格模式使用（PHP 8.6 起 session.use_strict_mode 默认开启）。
+	 * 以缓存中是否存在该会话数据为准，与 read() 同源。
+	 *
+	 * @param string $PHPSESSID 要校验的会话ID
+	 * @return bool 存在返回true，否则false
+	 * @internal 此方法由PHP会话系统自动调用，通常不需要手动调用
+	 */
+	public static function validateId(string $PHPSESSID): bool
+	{
+		$out = self::$handler->get(self::sessionKey($PHPSESSID));
+		return $out !== false && $out !== null;
 	}
 
 	/**

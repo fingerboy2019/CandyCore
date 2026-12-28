@@ -386,7 +386,7 @@ class Server extends Worker
      * 客户端连接回调
      * 
      * 处理流程：
-     * 1. 生成唯一连接 ID（使用 spl_object_hash）
+     * 1. 生成唯一连接 ID（使用 spl_object_id）
      * 2. 记录连接时间到待认证集合
      * 3. 生成服务端挑战码（防止客户端操控）
      * 4. 发送 401 响应包含挑战码给客户端
@@ -403,7 +403,7 @@ class Server extends Worker
      */
     public function onConnect(TcpConnection $connection): void
     {
-        $connId = spl_object_hash($connection);
+        $connId = spl_object_id($connection);
         $this->pendingAuthConnections[$connId] = time();
 
         // 服务端生成挑战码，防止客户端操控
@@ -428,7 +428,7 @@ class Server extends Worker
      */
     public function onClose(TcpConnection $connection): void
     {
-        $connId = spl_object_hash($connection);
+        $connId = spl_object_id($connection);
         unset($this->contexts[$connId]);
         unset($this->pendingAuthConnections[$connId]);
     }
@@ -472,7 +472,7 @@ class Server extends Worker
      */
     public function onMessage(TcpConnection $connection, mixed $data)
     {
-        $connId = spl_object_hash($connection);
+        $connId = spl_object_id($connection);
 
         // 裸 ping 帧（协议层 decode 为字符串 'ping'），未认证也可探活
         if ($data === 'ping') {
@@ -573,7 +573,7 @@ class Server extends Worker
      */
     protected function handleAuth(TcpConnection $connection, array $data): void
     {
-        $connId = spl_object_hash($connection);
+        $connId = spl_object_id($connection);
         $username = $data['username'] ?? '';
         $token = $data['token'] ?? '';
 
@@ -696,7 +696,7 @@ class Server extends Worker
     /**
      * 处理选库命令
      */
-    protected function handleSelectDb(TcpConnection $connection, array $data, string $connId): void
+    protected function handleSelectDb(TcpConnection $connection, array $data, int $connId): void
     {
         $dbName = (string) ($data['db'] ?? '');
         if ($dbName === '') {
@@ -797,7 +797,7 @@ class Server extends Worker
      * 限流检查
      * 检查全局和用户级别的请求速率
      */
-    protected function checkRateLimit(string $connId): bool
+    protected function checkRateLimit(int $connId): bool
     {
         $now = time();
 

@@ -20,7 +20,7 @@ Doc/Candy/      框架文档（框架使用 / 类库文档 / 数据库 / 高级�
 ## 版本
 
 - CandyPHP **5.2.2**（见 `Candy/Version.php`）
-- 运行环境：PHP **8.4+**，支持 FPM / Workerman 常驻 / Swoole 协程三种运行时
+- 运行环境：PHP **8.5+**（8.6 推荐），支持 FPM / Workerman 常驻 / Swoole 协程三种运行时
 
 ## 如何用于一个项目
 

@@ -19,17 +19,6 @@ if (!function_exists('mb_internal_encoding'))
 }
 
 /**
- * 设置/获取正则表达式的字符编码
- *
- * @param string $enc 字符编码
- * @return bool
- */
-if (!function_exists('mb_regex_encoding'))
-{
-	function mb_regex_encoding($enc) {return true; }
-}
-
-/**
  * 获取字符串长度
  *
  * @param string $str 要检查长度的字符串

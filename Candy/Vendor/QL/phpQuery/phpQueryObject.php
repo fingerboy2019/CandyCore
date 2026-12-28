@@ -291,7 +291,7 @@ class phpQueryObject implements \Iterator, \Countable, \ArrayAccess {
 	 * @access private
 	 */
 	protected function isChar($char) {
-		return extension_loaded('mbstring') && phpQuery::$mbstringSupport ? mb_eregi('\w', $char) : preg_match('@\w@', $char);
+		return preg_match('/\w/iu', $char);
 	}
 	/**
 	 * @access private
@@ -694,7 +694,7 @@ class phpQueryObject implements \Iterator, \Countable, \ArrayAccess {
 			$delimiterBefore = false;
 			foreach($selector as $s) {
 				// TAG
-				$isTag = extension_loaded('mbstring') && phpQuery::$mbstringSupport ? mb_ereg_match('^[\w|\||-]+$', $s) || $s == '*' : preg_match('@^[\w|\||-]+$@', $s) || $s == '*';
+				$isTag = preg_match('/^[\w|\||-]+$/u', $s) || $s == '*';
 				if ($isTag) {
 					if ($this->isXML()) {
 						// namespace support
@@ -1152,7 +1152,7 @@ class phpQueryObject implements \Iterator, \Countable, \ArrayAccess {
 									if ($val != $node->nodeType)
 										$break = true;
 								} else if ($this->isRegexp($attr)) {
-									$val = extension_loaded('mbstring') && phpQuery::$mbstringSupport ? quotemeta(trim($val, '"\'')) : preg_quote(trim($val, '"\''), '@');
+									$val = preg_quote(trim($val, '"\''), '@');
 									// switch last character
 									switch( substr($attr, -1)) {
 										// quotemeta used insted of preg_quote
@@ -1169,7 +1169,7 @@ class phpQueryObject implements \Iterator, \Countable, \ArrayAccess {
 									}
 									// cut last character
 									$attr = substr($attr, 0, -1);
-									$isMatch = extension_loaded('mbstring') && phpQuery::$mbstringSupport ? mb_ereg_match($pattern, $node->getAttribute($attr)) : preg_match("@{$pattern}@", $node->getAttribute($attr));
+									$isMatch = preg_match("@{$pattern}@u", $node->getAttribute($attr));
 									if (! $isMatch)
 										$break = true;
 								} else if ($node->getAttribute($attr) != $val)
@@ -1246,10 +1246,7 @@ class phpQueryObject implements \Iterator, \Countable, \ArrayAccess {
 		}
 		if (mb_strpos($url, ' ') !== false) {
 			$matches = null;
-			if (extension_loaded('mbstring') && phpQuery::$mbstringSupport)
-				mb_ereg('^([^ ]+) (.*)$', $url, $matches);
-			else
-				preg_match('@^([^ ]+) (.*)$@', $url, $matches);
+			preg_match('@^([^ ]+) (.*)$@u', $url, $matches);
 			$url = $matches[1];
 			$selector = $matches[2];
 			// FIXME this sucks, pass as callback param
