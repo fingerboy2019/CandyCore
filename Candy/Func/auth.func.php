@@ -184,3 +184,75 @@ function safeReplace(string $string): string
 {
 	return str_replace(['%20','%27','%2527','*','"',"'",';','<','>',"{",'}','\\'],['','','','','','','','&lt;','&gt;','','',''],$string);
 }
+
+/**
+ * 本地凭据校验：username + password → open_id
+ *
+ * 校验通过写入当前 app 的会话并返回 open_id；凭据表是 {TABPREFIX}credential。
+ * 其他应用直接调用本函数即可完成登录，不需自建用户表。
+ *
+ * @param string $app 应用标识（会话隔离，如 Admin / Portal）
+ * @param string $username 登录名
+ * @param string $password 明文
+ * @return array{ok:bool,open_id:?string,message:string}
+ */
+function authAttempt(string $app, string $username, string $password): array
+{
+	return \Candy\Extend\Auth\Login::attempt($app, $username, $password);
+}
+
+/**
+ * 当前 app 是否已登录
+ *
+ * @param string $app 应用标识
+ * @return bool
+ */
+function authCheck(string $app): bool
+{
+	return \Candy\Extend\Auth\Login::check($app);
+}
+
+/**
+ * 当前 app 登录用户的 open_id（未登录返回空串）
+ *
+ * @param string $app 应用标识
+ * @return string
+ */
+function authId(string $app): string
+{
+	return \Candy\Extend\Auth\Login::id($app);
+}
+
+/**
+ * 当前 app 登录用户：['open_id' => ..., 'username' => ...]
+ *
+ * @param string $app 应用标识
+ * @return array{open_id:string,username:string}|null
+ */
+function authUser(string $app): ?array
+{
+	return \Candy\Extend\Auth\Login::user($app);
+}
+
+/**
+ * 退出当前 app 的登录
+ *
+ * @param string $app 应用标识
+ * @return void
+ */
+function authLogout(string $app): void
+{
+	\Candy\Extend\Auth\Login::logout($app);
+}
+
+/**
+ * 要求已登录：未登录时 JSON 请求返 401，页面请求跳转
+ *
+ * @param string $app 应用标识
+ * @param string $redirect 未登录跳转地址
+ * @return void
+ */
+function authRequire(string $app, string $redirect = ''): void
+{
+	\Candy\Extend\Auth\Login::require($app, $redirect);
+}
