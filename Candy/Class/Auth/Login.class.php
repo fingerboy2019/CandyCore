@@ -4,9 +4,9 @@
  *
  * 只做一件事：校验 username + password，通过就返回 open_id。
  *   - 凭据表：{TABPREFIX}credential（username / password / union_id）
- *   - union_id：主身份，o_ + 32 位十六进制（createUuidV4 去横线），生成一次永不改
+ *   - union_id：主身份，o + 32 位十六进制（createUuidV4 去横线），生成一次永不改
  *   - open_id：按应用派生，不落库——
- *       open_id(app) = 'o_' + substr(hash_hmac('sha256', app_id + "\0" + union_id, secret), 0, 32)
+ *       open_id(app) = 'o' + substr(hash_hmac('sha256', app_id + "\0" + union_id, secret), 0, 32)
  *       同参数（app_id / union_id / secret）每次结果一致；不同 app 得到不同 open_id
  *   - 不关联任何业务表；应用拿 open_id 去自己的表找用户
  *
@@ -29,13 +29,13 @@ final class Login
     private const TABLE = 'credential';
 
     /** open_id 公共头（仿微信 openid） */
-    public const OPEN_ID_PREFIX = 'o_';
+    public const OPEN_ID_PREFIX = 'o';
 
     /** 单请求缓存：app => array|null */
     private static array $users = [];
 
     /**
-     * 生成 union_id：o_ + 32 位十六进制（UUIDv4 去横线）
+     * 生成 union_id：o + 32 位十六进制（UUIDv4 去横线）
      *
      * 建凭据时生成一次，之后永不改变。
      *
