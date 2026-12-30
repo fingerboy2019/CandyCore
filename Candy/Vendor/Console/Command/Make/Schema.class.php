@@ -75,12 +75,12 @@ class Schema extends Command
  * \$Author: 刘森 (fingerboy@qq.com) \$
  * \$Date: {$date} \$
  *
- * @package APP\\Schema\\{$app}
+ * @package APP\Schema\\{$app}
  */
 
 declare(strict_types=1);
 
-namespace APP\\Schema\\{$app};
+namespace APP\Schema\\{$app};
 
 defined('CANDY') OR die('You Are A Bad Guy. o_O???');
 

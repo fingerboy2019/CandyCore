@@ -3,7 +3,7 @@
  * 框架内置端点：代码生成（make:* 的 Web 入口）
  *
  * 业务说明：在开发环境里通过浏览器生成 Control / Model / Schema / Validate 空类，
- * 等价于 `php candy make:control|model|schema|validate`，但不需要开终端。
+ * 等价于 `php candy make:controller|model|schema|validate`，但不需要开终端。
  *
  * 三重保险（缺一不可）：
  *   ① token 必须已配置（Registry::authorize 在 token 为空时会放行，不能只靠它）

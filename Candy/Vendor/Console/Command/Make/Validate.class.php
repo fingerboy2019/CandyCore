@@ -79,12 +79,12 @@ class Validate extends Command
  * \$Author: 刘森 (fingerboy@qq.com) \$
  * \$Date: {$date} \$
  *
- * @package APP\\Validate\\{$app}
+ * @package APP\Validate\\{$app}
  */
 
 declare(strict_types=1);
 
-namespace APP\\Validate\\{$app};
+namespace APP\Validate\\{$app};
 
 defined('CANDY') OR die('You Are A Bad Guy. o_O???');
 

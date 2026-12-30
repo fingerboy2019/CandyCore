@@ -72,8 +72,11 @@ class Model extends Command
 	
 	protected function getPathName(string $name): string
     {
-		[$base, $model, $app, $path] = explode('\\', $name);
-		$name = implode('/', array_merge([$app], [$model.'s'], explode('\\', $path)));
-        return C('CANDYROOT') . 'Application/' . $name . '.class.php';
+		// 命名空间用 \ 分隔，路径必须按 / 拼接；模型统一放 Models/（不是 {Name}s/）
+		$paths = explode('\\', $name);
+		$model = array_pop($paths);
+		$app = array_pop($paths);
+		// APP\Model\Admin\UserGroup → Application/Admin/Models/UserGroup.class.php
+		return C('CANDYROOT') . 'Application/' . $app . '/Models/' . $model . '.class.php';
     }
 }

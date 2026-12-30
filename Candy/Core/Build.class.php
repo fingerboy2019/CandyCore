@@ -527,7 +527,10 @@ final class Build {
 				}
 				
 				//项目基类初始化
-				self::touch($appPath.'Controls/Common.class.php', str_replace('{APPNAME}', $appName, base64_decode('PD9waHAKbmFtZXNwYWNlIEFQUFxDb250cm9sXHtBUFBOQU1FfTsKCmRlZmluZWQoJ0NBTkRZJykgT1IgZGllKCdZb3UgQXJlIEEgQmFkIEd1eS4gb19PPz8/Jyk7CgpDbGFzcyBDb21tb24gZXh0ZW5kcyBCYXNlIHsKCWZ1bmN0aW9uIGluaXQoKXsKCgl9CQkKfQ==')));
+				self::touch($appPath.'Controls/Common.class.php', str_replace('{APPNAME}', $appName, base64_decode('PD9waHAKbmFtZXNwYWNlIEFQUFxDb250cm9sXHtBUFBOQU1FfTsKCnVzZSBDYW5keVxBUFBcQ29tbW9uXEJhc2U7CgpkZWZpbmVkKCdDQU5EWScpIE9SIGRpZSgnWW91IEFyZSBBIEJhZCBHdXkuIG9fTz8/PycpOwoKY2xhc3MgQ29tbW9uIGV4dGVuZHMgQmFzZQp7CiAgICAvKiog6aG16Z2i5YWs5YWx5Yid5aeL5YyW77ya5pS+572u5qih5p2/5YWx55So5Y+Y6YePICovCiAgICBmdW5jdGlvbiBpbml0KCkKICAgIHsKICAgICAgICAkdGhpcy0+YXNzaWduKCdsYW5nJywgQygnTEFOR0lORk8nKSk7CiAgICB9Cn0K')));
+				
+				//项目控制器初始化
+				self::touch($appPath.'Controls/Index.class.php', str_replace('{APPNAME}', $appName, base64_decode('PD9waHAKbmFtZXNwYWNlIEFQUFxDb250cm9sXHtBUFBOQU1FfTsKCmRlZmluZWQoJ0NBTkRZJykgT1IgZGllKCdZb3UgQXJlIEEgQmFkIEd1eS4gb19PPz8/Jyk7CgpDbGFzcyBJbmRleCB7CglmdW5jdGlvbiBpbmRleCgpewoJCS8vaG9vayBkZW1vLnBocAoJCSR0aGlzLT5kaXNwbGF5KCk7Cgl9CQp9')));
 		
 				//项目控制器初始化
 				self::touch($appPath.'Controls/Index.class.php', str_replace('{APPNAME}', $appName, base64_decode('PD9waHAKbmFtZXNwYWNlIEFQUFxDb250cm9sXHtBUFBOQU1FfTsKCmRlZmluZWQoJ0NBTkRZJykgT1IgZGllKCdZb3UgQXJlIEEgQmFkIEd1eS4gb19PPz8/Jyk7CgpDbGFzcyBJbmRleCB7CglmdW5jdGlvbiBpbmRleCgpewoJCS8vaG9vayBkZW1vLnBocAoJCSR0aGlzLT5kaXNwbGF5KCk7Cgl9CQp9')));

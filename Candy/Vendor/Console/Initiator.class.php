@@ -58,9 +58,10 @@ final Class Initiator {
         'build:bin'			=> Bin::class,
         'build:phar'		=> Pharbuild::class,
         'make:app'			=> MakeApp::class,
-        'make:control'		=> Controller::class,
+        'make:controller'	=> Controller::class,
         'make:command'		=> MakeCommand::class,
         'make:model'		=> Model::class,
+        'make:service'		=> Service::class,
         'make:validate'		=> Validate::class,
         'make:schema'		=> Schema::class,
         // 数据库迁移（框架级；项目可在 Source/Inc/Command.inc.php 覆盖）

@@ -52,7 +52,7 @@ class Console
         'portal:ensure-sso-state-cleanup-job', 'portal:ensure-workbench-snapshot-job',
         'apidoc:init', 'catlog:init', 'check:init', 'signer:init', 'payload-crypto:init',
         'build:bin', 'build:phar',
-        'make:app', 'make:command', 'make:control', 'make:model', 'make:schema', 'make:validate',
+        'make:app', 'make:command', 'make:controller', 'make:model', 'make:service', 'make:schema', 'make:validate',
         'generate:crud', 'generate:scaffold',
         'mcp:make-tool', 'mcp:server', 'mcp:grant',
         'blog:new',
