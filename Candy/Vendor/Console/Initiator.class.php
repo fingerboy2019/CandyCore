@@ -16,6 +16,7 @@ use \Console\Command\Catlog\Init as CatlogInit;
 use \Console\Command\Check\Init as CheckInit;
 use \Console\Command\Signer\Init as SignerInit;
 use \Console\Command\PayloadCrypto\Init as PayloadCryptoInit;
+use \Console\Command\Sso\Init as SsoInit;
 use \Console\Command\Help as HelpCommand;
 use \Console\Command\Build\{Bin,Pharbuild};
 use \Console\Command\Make\App as MakeApp;
@@ -98,6 +99,7 @@ final Class Initiator {
         'check:init'		=> CheckInit::class,
         'signer:init'		=> SignerInit::class,
         'payload-crypto:init'	=> PayloadCryptoInit::class,
+        'sso:init'			=> SsoInit::class,
     ];
 	
 	//非标准命令

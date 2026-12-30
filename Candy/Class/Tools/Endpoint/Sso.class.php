@@ -33,10 +33,13 @@ defined('CANDY') OR die('You Are A Bad Guy. o_O???');
 class Sso
 {
     /** 默认动作 */
-    private const DEFAULT_ACTION = 'login';
+    private const DEFAULT_ACTION = 'authorize';
 
-    /** 允许的动作白名单 */
-    private const ACTIONS = ['login', 'verify', 'logout', 'me'];
+    /** 允许的动作白名单（OAuth2 + 兼容旧钩子） */
+    private const ACTIONS = ['authorize', 'token', 'verify', 'revoke', 'userinfo', 'login', 'logout', 'me'];
+
+    /** OAuth2 协议动作：由框架内置协议层处理，不转发钩子 */
+    private const OAUTH_ACTIONS = ['authorize', 'token', 'verify', 'revoke', 'userinfo'];
 
     /** 默认应用标识（Admin 项目 id 硬化兜底：不传 app_id 时按它处理） */
     private const DEFAULT_APP_ID = 'candy_auth_admin';
@@ -51,9 +54,18 @@ class Sso
         // 统一账号服务必须带令牌：没令牌连钩子都不进，防匿名爆破
         Guard::token('sys/sso');
 
-        $action = strtolower(trim((string) ($_GET['do'] ?? self::DEFAULT_ACTION)));
+        $action = strtolower(trim((string) ($_GET['do'] ?? $_POST['do'] ?? self::DEFAULT_ACTION)));
         if (!in_array($action, self::ACTIONS, true)) {
             return self::json(['code' => 400, 'message' => '未知的 do 参数，可用：' . implode('|', self::ACTIONS)]);
+        }
+
+        // 协议动作且已初始化 SSO：交给框架内置协议层
+        if (in_array($action, self::OAUTH_ACTIONS, true) && \Candy\Extend\OAuth\Server::enabled()) {
+            try {
+                return \Candy\Extend\OAuth\Server::handle($action);
+            } catch (\Throwable $e) {
+                return \Candy\Extend\OAuth\Protocol::error('server_error', $e->getMessage());
+            }
         }
 
         // app_id：Admin 项目 id 硬化兜底（不传按 candy_auth_admin）；显式传了就必须合法
@@ -68,8 +80,9 @@ class Sso
         $hook = self::hook();
         if ($hook === null) {
             return self::json([
-                'code'    => 404,
-                'message' => 'SSO 服务未实现：项目需实现全局函数 ssoService(string $action, array $input)（建议放 Source/Func/sso.func.php）',
+                'code'    => 405,
+                'message' => 'SSO 服务未初始化：执行 php candy sso:init 后由框架协议层接管，'
+                    . '或实现全局函数 ssoService(string $action, array $input)（建议放 Source/Func/sso.func.php）',
             ]);
         }
 

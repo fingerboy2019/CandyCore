@@ -45,9 +45,24 @@ final class Guard
             self::deny(403, '端点令牌未初始化：请在 Source/Inc/Sys.inc.php 配置 security.token（默认 candy-sys）');
         }
 
+        // sys/sso 额外接受 Sso.inc.php 的独立端点令牌（SSO 初始化后可独立授权）
+        $alternatives = [];
+        if ($endpoint === 'sys/sso') {
+            $ssoToken = trim((string)(\Candy\Extend\OAuth\Server::config()['endpoint_token'] ?? ''));
+            if ($ssoToken !== '' && !hash_equals($expected, $ssoToken)) {
+                $alternatives[] = $ssoToken;
+            }
+        }
+
         $via = self::verify($expected);
         if ($via !== '') {
             return ['via' => $via];
+        }
+        foreach ($alternatives as $candidate) {
+            $via = self::verify($candidate);
+            if ($via !== '') {
+                return ['via' => $via];
+            }
         }
 
         // 带了令牌但不对 → 计一次失败；同一 IP 错满阈值自动封禁（防字典暴力猜测）
