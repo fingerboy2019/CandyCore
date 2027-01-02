@@ -46,7 +46,7 @@ final class TimeoutCancellation extends AbstractCancellation
     /** 按当前运行时登记一次性定时器（失败则退化为时间判断） */
     private function schedule(float $timeout): void
     {
-        // Swoole 协程
+        // Swoole（协程内或 Swoole 事件循环）
         if (extension_loaded('swoole') && class_exists('\Swoole\Timer')) {
             try {
                 \Swoole\Timer::after((int) max(1, ceil($timeout * 1000)), function (): void {
@@ -57,7 +57,21 @@ final class TimeoutCancellation extends AbstractCancellation
                 // 无事件循环 → 退化
             }
         }
-        // Workerman（事件循环已启动时 Timer::add 才可用，否则抛异常 → 退化）
+        // Fiber（Workerman coroutine=true，Revolt 即事件循环）
+        if (class_exists('\Revolt\EventLoop')
+            && class_exists('\Fiber') && \Fiber::getCurrent() !== null
+            && class_exists('\Workerman\Worker')
+            && (\Workerman\Worker::$eventLoopClass ?? null) === \Workerman\Events\Fiber::class) {
+            try {
+                \Revolt\EventLoop::delay($timeout, function (): void {
+                    $this->notify();
+                });
+                return;
+            } catch (\Throwable $e) {
+                // 退化
+            }
+        }
+        // Workerman 其他事件循环（event/select，已启动时 Timer::add 可用）
         if (class_exists('\Workerman\Timer')) {
             try {
                 \Workerman\Timer::add($timeout, function (): void {
