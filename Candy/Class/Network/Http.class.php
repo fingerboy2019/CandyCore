@@ -23,6 +23,10 @@
 declare(strict_types=1);
 namespace Candy\Extend\Network;
 use \Candy\Core\Debug;
+use \Candy\Extend\Async\Future;
+use \Candy\Extend\Async\Runtime;
+use \Candy\Extend\Async\Cancellation\CancellationInterface;
+use \Candy\Extend\Async\Cancellation\CancelledException;
 
 defined('CANDY') OR die('You Are A Bad Guy. o_O???');
 
@@ -1155,6 +1159,93 @@ final class Http {
             'header' => [],
             'error' => $e->getMessage(),
         ];
+    }
+
+    /**
+     * 异步批量请求（Future 版）
+     *
+     * - 事件循环（Swoole 协程 / Workerman Fiber）：交给 Workerman\Http\Client 异步发起，
+     *   全部完成后 Future resolve 为结果数组（结构同 async()）
+     * - 同步环境（FPM/CLI 无协程）：退化为 Http::parallel()（curl_multi，阻塞）后返回已完成 Future
+     * - 取消：传入 $cancellation，触发时 Future 以 CancelledException reject（底层请求不保证中止）
+     *
+     * @param array $requests 请求列表（同 async()）
+     * @param CancellationInterface|null $cancellation
+     * @return Future
+     */
+    public static function asyncFuture(array $requests, ?CancellationInterface $cancellation = null): Future
+    {
+        try {
+            $cancellation?->throwIfRequested();
+        } catch (\Throwable $e) {
+            return Future::error($e);
+        }
+
+        if (Runtime::mode() === Runtime::MODE_SYNC) {
+            try {
+                return Future::complete(self::parallel($requests));
+            } catch (\Throwable $e) {
+                return Future::error($e);
+            }
+        }
+
+        if (!self::hasAsyncHttpClient()) {
+            return Future::error(new \RuntimeException('未加载 Workerman\\Http\\Client，无法使用 Http::asyncFuture()'));
+        }
+
+        $future = new Future();
+        if ($cancellation !== null) {
+            $cancellation->subscribe(function () use ($future): void {
+                if (!$future->isComplete()) {
+                    $future->reject(new CancelledException('HTTP 请求已取消'));
+                }
+            });
+        }
+        try {
+            self::dispatchAsyncWorkerman($requests, static function (array $results) use ($future): void {
+                if (!$future->isComplete()) {
+                    $future->resolve($results);
+                }
+            });
+        } catch (\Throwable $e) {
+            if (!$future->isComplete()) {
+                $future->reject($e);
+            }
+        }
+        return $future;
+    }
+
+    /**
+     * 单个请求（Future 版）：结构同 request() 的返回数组
+     *
+     * @param string $method HTTP 方法
+     * @param string $url 请求 URL
+     * @param array $options 请求选项
+     * @param CancellationInterface|null $cancellation
+     * @return Future
+     */
+    public static function requestFuture(string $method, string $url, array $options = [], ?CancellationInterface $cancellation = null): Future
+    {
+        try {
+            $cancellation?->throwIfRequested();
+        } catch (\Throwable $e) {
+            return Future::error($e);
+        }
+
+        if (Runtime::mode() === Runtime::MODE_SYNC) {
+            try {
+                return Future::complete(self::request($method, $url, $options));
+            } catch (\Throwable $e) {
+                return Future::error($e);
+            }
+        }
+
+        return self::asyncFuture([
+            ['url' => $url, 'method' => $method, 'options' => $options],
+        ], $cancellation)->map(static function (array $results): array {
+            // asyncFuture 的每个结果形如 {url, method, response, options}，取 response 还原 request() 的结构
+            return $results[0]['response'] ?? [];
+        });
     }
 
     /**
