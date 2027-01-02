@@ -53,7 +53,7 @@ final class Edition {
      * @var array 包含目录名或目录路径的数组
      */
 	private static $protectDirs = [
-			CANDYPATH . 'Candy/Vendor/{Apidoc,Catlog,Check,Firebase,QL,Revolt,Amp}',
+			CANDYPATH . 'Candy/Vendor/{Apidoc,Catlog,Check,Firebase,QL,Revolt}',
 			CANDYPATH . 'Candy/Vendor/Workerman/{Channel,Coroutine,Crontab,Dns,FileMonitor,Ftp,GatewayWorker,Mqtt,PHPSocketIO,Proxy,Socket,Stomp,Webdav}',
 			CANDYPATH . 'Runtime/{Cache,Comps,Controls,Data,Logs,Models,Tmps}',
 		];
