@@ -52,6 +52,7 @@ final class Queue
         'prefix'        => '',
         'retry_seconds' => 5,
         'max_attempts'  => 5,
+        'task_timeout'  => 0,
     ];
 
     /**
@@ -64,6 +65,17 @@ final class Queue
     {
         self::$config = array_merge(self::$config, $config);
         self::$redis = null;
+    }
+
+    /**
+     * 任务级超时秒数（0 = 不限制）
+     *
+     * Worker 会为每个任务建一个 TimeoutCancellation，放进 CancellationContext，
+     * handler 内可用 CancellationContext::current() 取到；超时按失败/重试处理。
+     */
+    public static function taskTimeout(): float
+    {
+        return max(0.0, (float) (self::$config['task_timeout'] ?? 0));
     }
 
     /**

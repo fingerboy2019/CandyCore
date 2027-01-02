@@ -29,6 +29,11 @@
  */
 namespace Candy\Extend\Tools\Cron;
 
+use Candy\Extend\Async\Cancellation\CancellationContext;
+use Candy\Extend\Async\Cancellation\CancellationInterface;
+use Candy\Extend\Async\Cancellation\CancelledException;
+use Candy\Extend\Async\Cancellation\TimeoutCancellation;
+
 defined('CANDY') OR die('You Are A Bad Guy. o_O???');
 
 final class Executor
@@ -47,15 +52,25 @@ final class Executor
      *
      * @param array<string, mixed> $task 任务视图
      * @param int|null             $now  执行时刻
+     * @param CancellationInterface|null $stop 停机取消（已触发则不开始执行）
      * @return array{ok:bool, message:string, duration_ms:float, status:string}
      */
-    public static function run(array $task, ?int $now = null): array
+    public static function run(array $task, ?int $now = null, ?CancellationInterface $stop = null): array
     {
         $now = $now ?? time();
         $id = (string) ($task['id'] ?? '');
         $kind = (string) ($task['kind'] ?? 'http');
         $timeout = max(0, (int) ($task['timeout'] ?? 0));
         $overlap = (string) ($task['overlap'] ?? self::OVERLAP_SKIP);
+
+        // 停机取消：不再开始新任务
+        if ($stop !== null && $stop->isRequested()) {
+            $note = '已取消：收到停止信号';
+            if ($id !== '') {
+                Task::markRun($id, false, $note, $now, 0, 'skipped');
+            }
+            return ['ok' => false, 'message' => $note, 'duration_ms' => 0.0, 'status' => 'skipped'];
+        }
 
         // ── ① 防重叠：已在跑怎么办 ────────────────────────────────
         if ($id !== '') {
@@ -77,7 +92,16 @@ final class Executor
         $status = 'failed';
 
         try {
-            $res = self::dispatch($kind, $task, $now);
+            // 任务超时取消：放进 CancellationContext，handler 内可经 CancellationContext::current() 取用
+            $deadline = $timeout > 0 ? new TimeoutCancellation((float) $timeout) : null;
+            $res = $deadline !== null
+                ? CancellationContext::scope($deadline, static fn (): array => self::dispatch($kind, $task, $now))
+                : self::dispatch($kind, $task, $now);
+            if ($deadline !== null) {
+                $deadline->throwIfRequested();
+            }
+        } catch (CancelledException $e) {
+            $res = ['ok' => false, 'message' => '任务已取消/超时' . ($timeout > 0 ? '（' . $timeout . ' 秒）' : ''), 'tail' => ''];
         } catch (\Throwable $e) {
             $res = ['ok' => false, 'message' => '执行异常：' . $e->getMessage(), 'tail' => ''];
         } finally {
@@ -265,14 +289,18 @@ final class Executor
      * 执行所有到期任务
      *
      * @param int|null $now 基准时间
+     * @param CancellationInterface|null $stop 停机取消
      * @return array<int, array<string, mixed>>
      */
-    public static function runDue(?int $now = null): array
+    public static function runDue(?int $now = null, ?CancellationInterface $stop = null): array
     {
         $now = $now ?? time();
         $results = [];
         foreach (Task::due($now) as $task) {
-            $res = self::run($task, $now);
+            if ($stop !== null && $stop->isRequested()) {
+                break;
+            }
+            $res = self::run($task, $now, $stop);
             $results[] = [
                 'id'      => $task['id'],
                 'name'    => $task['name'],

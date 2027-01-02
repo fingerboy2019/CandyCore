@@ -21,6 +21,10 @@ declare(strict_types=1);
 
 namespace Candy\Extend\Queue;
 
+use Candy\Extend\Async\Cancellation\CancellationContext;
+use Candy\Extend\Async\Cancellation\CancellationInterface;
+use Candy\Extend\Async\Cancellation\TimeoutCancellation;
+
 defined('CANDY') OR die('You Are A Bad Guy. o_O???');
 
 final class Worker
@@ -47,14 +51,21 @@ final class Worker
      * 主循环
      *
      * @param callable|null $logger 日志回调，签名 (string $line, bool $error)
+     * @param CancellationInterface|null $stop 停机取消：触发后在下一个任务之前退出（不打断正在处理的任务）
      * @return int 处理成功的任务数
      */
-    public function run(?callable $logger = null): int
+    public function run(?callable $logger = null, ?CancellationInterface $stop = null): int
     {
         $done = 0;
         $idleSince = time();
 
         while (true) {
+            // 停机取消：不再开始新任务（正在处理的这一个不会被打断）
+            if ($stop !== null && $stop->isRequested()) {
+                $this->log($logger, '收到停止信号，退出', false);
+                break;
+            }
+
             // 每轮先把到期延迟任务搬过来
             try {
                 Queue::migrateDelayed();
@@ -84,7 +95,7 @@ final class Worker
             $idleSince = time();
 
             try {
-                $this->handle($package);
+                $this->handle($package, $this->taskCancellation());
                 $done++;
                 $this->log($logger, 'OK ' . (string) ($package['id'] ?? '?'), false);
             } catch (\Throwable $e) {
@@ -104,10 +115,14 @@ final class Worker
      * 只处理一个任务后返回（--once 模式）
      *
      * @param callable|null $logger 日志回调
+     * @param CancellationInterface|null $stop 停机取消（已触发则不再取任务）
      * @return int 处理成功数（0 或 1）
      */
-    public function runOnce(?callable $logger = null): int
+    public function runOnce(?callable $logger = null, ?CancellationInterface $stop = null): int
     {
+        if ($stop !== null && $stop->isRequested()) {
+            return 0;
+        }
         try {
             Queue::migrateDelayed();
         } catch (\Throwable) {
@@ -126,7 +141,7 @@ final class Worker
         }
 
         try {
-            $this->handle($package);
+            $this->handle($package, $this->taskCancellation());
             $this->log($logger, 'OK ' . (string) ($package['id'] ?? '?'), false);
 
             return 1;
@@ -143,12 +158,43 @@ final class Worker
     }
 
     /**
+     * 任务级超时取消（Queue::configure(['task_timeout' => 秒]) 开启；0 = 不限制）
+     *
+     * @return CancellationInterface|null
+     */
+    private function taskCancellation(): ?CancellationInterface
+    {
+        $seconds = Queue::taskTimeout();
+        return $seconds > 0 ? new TimeoutCancellation($seconds) : null;
+    }
+
+    /**
+     * 执行单个任务（带取消上下文）
+     *
+     * @param array<string, mixed> $package 任务包
+     * @param CancellationInterface|null $cancellation 本次任务的取消对象
+     * @return void
+     */
+    private function handle(array $package, ?CancellationInterface $cancellation = null): void
+    {
+        if ($cancellation === null) {
+            $this->perform($package);
+            return;
+        }
+        CancellationContext::scope($cancellation, function () use ($package): void {
+            $this->perform($package);
+        });
+        // handler 自己没检查取消时，超时仍按失败处理（走重试/失败队列）
+        $cancellation->throwIfRequested();
+    }
+
+    /**
      * 执行单个任务
      *
      * @param array<string, mixed> $package 任务包
      * @return void
      */
-    private function handle(array $package): void
+    private function perform(array $package): void
     {
         $data = (array) ($package['data'] ?? []);
         $handler = $data['handler'] ?? null;

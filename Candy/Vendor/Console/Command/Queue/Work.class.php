@@ -61,18 +61,28 @@ class Work extends Command
             $output->writeln($error ? '<error>' . $line . '</error>' : '<info>' . $line . '</info>');
         };
 
+        // SIGTERM/SIGINT → 优雅退出：不再开始新任务，正在处理的这个做完
+        $stop = null;
+        if (function_exists('pcntl_signal')) {
+            try {
+                $stop = new \Candy\Extend\Async\Cancellation\SignalCancellation([SIGTERM, SIGINT]);
+            } catch (\Throwable $e) {
+                $stop = null;
+            }
+        }
+
         try {
             $worker = new \Candy\Extend\Queue\Worker($queues, $once ? 0 : $stopAfter);
 
             if ($once) {
                 // 单次：取一个就退
-                $n = $worker->runOnce($logger);
+                $n = $worker->runOnce($logger, $stop);
                 $this->output->writeln('<comment>Processed: ' . $n . '</comment>');
 
                 return 0;
             }
 
-            $done = $worker->run($logger);
+            $done = $worker->run($logger, $stop);
             $this->output->writeln('<info>Done total: ' . $done . '</info>');
 
             return 0;
